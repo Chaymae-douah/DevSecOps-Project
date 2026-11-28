@@ -12,10 +12,10 @@ pipeline {
             }
         }
 
-         stage('Tests') {
-             steps {
-                 sh 'docker build -f Dockerfile.test -t $IMAGE_NAME-tests:$BUILD_NUMBER .'
-                 sh 'docker run --rm $IMAGE_NAME-tests:$BUILD_NUMBER'
+        stage('Tests') {
+            steps {
+                sh 'docker build -f Dockerfile.test -t $IMAGE_NAME-tests:$BUILD_NUMBER .'
+                sh 'docker run --rm $IMAGE_NAME-tests:$BUILD_NUMBER'
             }
         }
 
@@ -28,8 +28,22 @@ pipeline {
         stage('Scan config (Trivy)') {
             steps {
                 sh 'mkdir -p reports'
-                sh 'trivy config --format json --output reports/trivy-config.json .'
-                sh 'trivy config --severity HIGH,CRITICAL --exit-code 1 .'
+                sh 'trivy config --skip-dirs tests/cas-vulnerables --format json --output reports/trivy-config.json .'
+                sh 'trivy config --skip-dirs tests/cas-vulnerables --severity HIGH,CRITICAL --exit-code 1 .'
+            }
+        }
+
+        stage('Demo blocage (Terraform vulnerable)') {
+            steps {
+                sh 'trivy config --severity HIGH,CRITICAL --format json --output reports/trivy-demo-terraform.json tests/cas-vulnerables/terraform'
+                sh '''
+                    if trivy config --severity HIGH,CRITICAL --exit-code 1 tests/cas-vulnerables/terraform; then
+                        echo "ERREUR: le Terraform vulnerable n'a PAS ete bloque"
+                        exit 1
+                    else
+                        echo "OK: le Terraform vulnerable a bien ete bloque par la politique"
+                    fi
+                '''
             }
         }
 
