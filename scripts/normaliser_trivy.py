@@ -2,13 +2,10 @@ import json
 import sys
 
 
-def normaliser(chemin_rapport):
-    """Lit un rapport Trivy (config) et renvoie une liste d'alertes simples."""
-    with open(chemin_rapport, encoding="utf-8") as f:
-        rapport = json.load(f)
-
+def normaliser_rapport(rapport):
+    """Convertit un rapport Trivy (config), déjà chargé en dict, en liste d'alertes simples."""
     alertes = []
-    for resultat in rapport.get("Results", []):
+    for resultat in rapport.get("Results") or []:
         cible = resultat.get("Target")
         for m in resultat.get("Misconfigurations") or []:
             meta = m.get("CauseMetadata") or {}
@@ -24,6 +21,12 @@ def normaliser(chemin_rapport):
                 "ligne_fin": meta.get("EndLine"),
             })
     return alertes
+
+
+def normaliser(chemin_rapport):
+    """Lit un fichier de rapport Trivy et renvoie les alertes simples."""
+    with open(chemin_rapport, encoding="utf-8") as f:
+        return normaliser_rapport(json.load(f))
 
 
 if __name__ == "__main__":
